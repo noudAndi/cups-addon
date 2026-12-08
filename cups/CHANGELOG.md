@@ -6,6 +6,11 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.0.2]
+
+### Fixed
+- Add-on failed to build on current Supervisor versions (`base name ($BUILD_FROM) should not be blank`) because the Supervisor no longer provides a default base image. The Dockerfile now defaults to the multi-arch `ghcr.io/home-assistant/base:3.24`.
+
 ## [2.0.1]
 
 ### Fixed

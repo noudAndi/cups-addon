@@ -1,4 +1,6 @@
-ARG BUILD_FROM
+# Supervisor >= 2026.04 no longer injects BUILD_FROM (build.yaml is deprecated).
+# Default to the multi-arch HA base image; an injected value still takes precedence.
+ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24
 # hadolint ignore=DL3006
 FROM $BUILD_FROM
 
