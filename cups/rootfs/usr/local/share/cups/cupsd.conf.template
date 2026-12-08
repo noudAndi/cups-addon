@@ -1,5 +1,8 @@
 # Listen on all interfaces
 Listen 0.0.0.0:631
+# Local domain socket: required so the web interface (CGI) can authenticate
+# against cupsd for admin operations such as adding a printer.
+Listen /run/cups/cups.sock
 
 # Allow access from local network
 <Location />

@@ -6,6 +6,11 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.0.3]
+
+### Fixed
+- Adding or modifying printers via the web interface failed at the final step with a repeated credentials prompt: the CGI's internal request to cupsd was rejected (401) because cupsd had no local domain socket. The managed `cupsd.conf` now also listens on `/run/cups/cups.sock`.
+
 ## [2.0.2]
 
 ### Fixed

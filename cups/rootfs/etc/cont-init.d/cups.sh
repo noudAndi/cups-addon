@@ -35,6 +35,7 @@ mkdir -p /data/cups/state
 mkdir -p /data/cups/config
 mkdir -p /data/cups/config/ppd
 mkdir -p /data/cups/config/ssl
+mkdir -p /run/cups
 
 # Set proper permissions
 chown -R root:lp /data/cups
