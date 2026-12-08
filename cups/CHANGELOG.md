@@ -6,6 +6,11 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.0.1]
+
+### Fixed
+- Jobs from iOS/iPadOS (AirPrint) were printed endlessly because completed jobs were purged immediately (`PreserveJobHistory No`), so the client could not see the final job state and resubmitted. Job history is now preserved (without job files, max. 100 jobs). The managed `cupsd.conf` is regenerated automatically on start (a backup of the previous file is written).
+
 ## [2.0.0]
 
 ### Added

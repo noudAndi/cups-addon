@@ -76,7 +76,12 @@ WebInterface Yes
 # Default settings
 DefaultAuthType Basic
 JobSheets none,none
-PreserveJobHistory No
+# Keep completed jobs in history so AirPrint clients (iOS/iPadOS) can query
+# their final state. Without it, iOS treats the missing job as failed and
+# resubmits it endlessly.
+PreserveJobHistory Yes
+PreserveJobFiles No
+MaxJobs 100
 
 # Publish printers on local network using DNS-SD/mDNS.
 Browsing On
