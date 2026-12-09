@@ -1,13 +1,17 @@
-# Listen on all interfaces
+# Listen on all interfaces (IPv4 and IPv6). mDNS also publishes AAAA records,
+# so clients such as iOS may connect via IPv6.
 Listen 0.0.0.0:631
+Listen [::]:631
 # Local domain socket: required so the web interface (CGI) can authenticate
 # against cupsd for admin operations such as adding a printer.
 Listen /run/cups/cups.sock
 
-# Allow access from local network
+# Network access: localhost, private IPv4 ranges and every subnet of a local
+# interface (@LOCAL, covers IPv6 prefixes as well).
 <Location />
   Order allow,deny
   Allow localhost
+  Allow @LOCAL
   Allow 10.0.0.0/8
   Allow 172.16.0.0/12
   Allow 192.168.0.0/16
@@ -19,6 +23,7 @@ Listen /run/cups/cups.sock
   Require user @SYSTEM
   Order allow,deny
   Allow localhost
+  Allow @LOCAL
   Allow 10.0.0.0/8
   Allow 172.16.0.0/12
   Allow 192.168.0.0/16
@@ -29,6 +34,7 @@ Listen /run/cups/cups.sock
   Require user @SYSTEM
   Order allow,deny
   Allow localhost
+  Allow @LOCAL
   Allow 10.0.0.0/8
   Allow 172.16.0.0/12
   Allow 192.168.0.0/16
@@ -39,46 +45,62 @@ Listen /run/cups/cups.sock
   Require user @SYSTEM
   Order allow,deny
   Allow localhost
+  Allow @LOCAL
   Allow 10.0.0.0/8
   Allow 172.16.0.0/12
   Allow 192.168.0.0/16
 </Location>
 
-# Job listing remains LAN-accessible
-<Location /jobs>
-  Order allow,deny
-  Allow localhost
-  Allow 10.0.0.0/8
-  Allow 172.16.0.0/12
-  Allow 192.168.0.0/16
-</Location>
+# Operation policy. <Limit> is only valid inside <Policy>; network access is
+# already restricted by the <Location> blocks above.
+DefaultPolicy default
+<Policy default>
+  JobPrivateAccess default
+  JobPrivateValues default
+  SubscriptionPrivateAccess default
+  SubscriptionPrivateValues default
 
-# Printing remains LAN-accessible
-<Limit Send-Document Send-URI Create-Job>
-  Order allow,deny
-  Allow localhost
-  Allow 10.0.0.0/8
-  Allow 172.16.0.0/12
-  Allow 192.168.0.0/16
-</Limit>
+  # Printing is open to LAN clients (AirPrint does not authenticate)
+  <Limit Create-Job Print-Job Print-URI Validate-Job>
+    Order deny,allow
+  </Limit>
 
-# Admin-level operations require authenticated system user
-<Limit CUPS-Add-Modify-Printer CUPS-Delete-Printer CUPS-Add-Modify-Class CUPS-Delete-Class CUPS-Set-Default CUPS-Move-Job>
-  AuthType Basic
-  Require user @SYSTEM
-  Order allow,deny
-  Allow localhost
-  Allow 10.0.0.0/8
-  Allow 172.16.0.0/12
-  Allow 192.168.0.0/16
-</Limit>
+  # Job operations: owner or admin
+  <Limit Send-Document Send-URI Hold-Job Release-Job Restart-Job Purge-Jobs Set-Job-Attributes Create-Job-Subscription Renew-Subscription Cancel-Subscription Get-Notifications Reprocess-Job Cancel-Current-Job Suspend-Current-Job Resume-Job Cancel-My-Jobs Close-Job CUPS-Get-Document>
+    Require user @OWNER @SYSTEM
+    Order deny,allow
+  </Limit>
+
+  # Printer/class administration requires an authenticated system user
+  <Limit CUPS-Add-Modify-Printer CUPS-Delete-Printer CUPS-Add-Modify-Class CUPS-Delete-Class CUPS-Set-Default CUPS-Get-Devices CUPS-Move-Job>
+    AuthType Default
+    Require user @SYSTEM
+    Order deny,allow
+  </Limit>
+
+  # Printer state operations require an authenticated system user
+  <Limit Pause-Printer Resume-Printer Enable-Printer Disable-Printer Pause-Printer-After-Current-Job Hold-New-Jobs Release-Held-New-Jobs Deactivate-Printer Activate-Printer Restart-Printer Shutdown-Printer Startup-Printer Promote-Job Schedule-Job-After Cancel-Jobs CUPS-Accept-Jobs CUPS-Reject-Jobs>
+    AuthType Default
+    Require user @SYSTEM
+    Order deny,allow
+  </Limit>
+
+  <Limit Cancel-Job CUPS-Authenticate-Job>
+    Require user @OWNER @SYSTEM
+    Order deny,allow
+  </Limit>
+
+  <Limit All>
+    Order deny,allow
+  </Limit>
+</Policy>
 
 # Enable web interface
 WebInterface Yes
 
 # Default settings
+LogLevel warn
 DefaultAuthType Basic
-JobSheets none,none
 # Keep completed jobs in history so AirPrint clients (iOS/iPadOS) can query
 # their final state. Without it, iOS treats the missing job as failed and
 # resubmits it endlessly.
@@ -86,7 +108,8 @@ PreserveJobHistory Yes
 PreserveJobFiles No
 MaxJobs 100
 
-# Publish printers on local network using DNS-SD/mDNS.
+# Printers are shared; DNS-SD announcements are handled by the add-on's
+# Avahi service files (cups-mdns), not by cupsd itself.
 Browsing On
 BrowseLocalProtocols dnssd
 DefaultShared Yes

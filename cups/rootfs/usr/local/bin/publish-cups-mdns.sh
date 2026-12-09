@@ -8,6 +8,16 @@ STATE_FILE="/tmp/cups_printers_mdns.state"
 CUPS_CONFIG_DIR="/data/cups/config"
 PRINTERS_CONF="/etc/cups/printers.conf"
 
+# shellcheck source=/dev/null
+source /usr/lib/bashio/bashio.sh
+DEBUG_LOGGING="$(bashio::config 'debug_logging')"
+
+debug_log() {
+  if [[ "${DEBUG_LOGGING}" == "true" ]]; then
+    bashio::log.info "[debug] $*"
+  fi
+}
+
 mkdir -p "${SERVICES_DIR}"
 
 if [[ ! -f "${SERVICE_TEMPLATE}" ]]; then
@@ -122,21 +132,30 @@ get_shared_printers() {
 
 detect_color_duplex() {
   local queue="$1"
+  local ppd="/etc/cups/ppd/${queue}.ppd"
   local opts
-
-  opts="$(lpoptions -p "${queue}" -l 2>/dev/null || true)"
+  local duplex_line
+  local duplexer_line
 
   COLOR="F"
   DUPLEX="F"
 
-  if echo "${opts}" | grep -Eiq '(Color(Model|Mode)|print-color-mode)'; then
-    if echo "${opts}" | grep -Eiq '(CMYK|RGB|Color|AutoColor|color)'; then
-      COLOR="T"
-    fi
+  # Color: trust the PPD's *ColorDevice flag (option names like "ColorModel"
+  # exist on mono printers too and must not count as color support).
+  if [[ -f "${ppd}" ]] && grep -Eiq '^\*ColorDevice:[[:space:]]*True' "${ppd}"; then
+    COLOR="T"
   fi
 
-  if echo "${opts}" | grep -Eiq '(Duplex|sides|two-sided)'; then
-    DUPLEX="T"
+  # Duplex: a two-sided choice must exist, and an optional duplexer
+  # (OptionDuplex/Duplexer Installed) must be enabled if the PPD has one.
+  opts="$(lpoptions -p "${queue}" -l 2>/dev/null || true)"
+  duplex_line="$(grep -Ei '^(Duplex|sides)/' <<< "${opts}" || true)"
+  duplexer_line="$(grep -Ei '^OptionDuplex/' <<< "${opts}" || true)"
+
+  if grep -Eiq '(DuplexNoTumble|DuplexTumble|two-sided)' <<< "${duplex_line}"; then
+    if [[ -z "${duplexer_line}" ]] || grep -Eiq '\*(True|Installed)' <<< "${duplexer_line}"; then
+      DUPLEX="T"
+    fi
   fi
 }
 
@@ -177,9 +196,12 @@ sync_printers() {
   printer_state="$(build_state | sort || true)"
   new_state="${printer_state}"
 
-  if [[ -f "${STATE_FILE}" ]] && [[ "$(cat "${STATE_FILE}")" == "${new_state}" ]]; then
+  if [[ -f "${STATE_FILE}" ]] && [[ "$(cat "${STATE_FILE}")" == "${new_state}" ]] \
+    && [[ -z "${printer_state}" || -n "$(find "${SERVICES_DIR}" -maxdepth 1 -name 'cups-printer-*.service' -print -quit)" ]]; then
     return
   fi
+
+  debug_log "publishing printer state: ${printer_state:-<none>}"
 
   remove_stale_services
 
@@ -189,7 +211,8 @@ sync_printers() {
 
       display_name="${queue} @ Home Assistant"
       rp="printers/${queue}"
-      pdl="application/pdf,image/urf,image/jpeg,image/png,application/postscript,application/octet-stream"
+      # URF=none: CUPS does not accept Apple Raster here, so do not list image/urf.
+      pdl="application/pdf,image/jpeg,image/png,application/postscript,application/octet-stream"
       urf="none"
       note="${info:-${queue}}"
       ty="${model:-CUPS Printer}"
@@ -203,7 +226,9 @@ sync_printers() {
 
 wait_for_changes() {
   if command -v inotifywait >/dev/null 2>&1; then
-    inotifywait -qq -e close_write,create,delete,move "${CUPS_CONFIG_DIR}" || true
+    # Periodic timeout so PPD/option changes and lost service files are
+    # picked up even without a write to the config directory.
+    inotifywait -qq -t 300 -e close_write,create,delete,move "${CUPS_CONFIG_DIR}" || true
   else
     sleep 15
   fi

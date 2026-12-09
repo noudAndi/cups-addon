@@ -6,6 +6,54 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.1.4]
+
+This release merges the 2.0.x hotfix line back into 2.1 and reverts the host-Avahi approach of 2.1.0–2.1.3.
+
+### Changed
+- mDNS/AirPrint announcement uses the add-on's own Avahi daemon again (as in 2.0.x). Home Assistant OS has no Avahi daemon on the host (mDNS is handled by systemd-resolved), so publishing via host D-Bus (2.1.0–2.1.3) never registered any printer. `host_dbus` was removed.
+- The `<Limit>` rules now sit inside a `<Policy default>` block. Before, cupsd ignored them as "Unknown directive" and used built-in defaults. Removed the invalid `JobSheets` directive.
+- Avahi's bundled `ssh`/`sftp-ssh` example services are no longer announced.
+
+### Added
+- cupsd also listens on IPv6 (`[::]:631`), and local IPv6 subnets are allowed (`Allow @LOCAL`). mDNS publishes AAAA records, so clients may connect via IPv6.
+- `debug_logging` option (from 2.1.2): extra add-on diagnostics and `LogLevel debug2`.
+- The mDNS publisher re-checks every 5 minutes and re-creates missing service files.
+
+### Fixed
+- Mono printers were announced as color (`Color=T`), and printers without an installed duplexer as duplex. Color now comes from the PPD's `*ColorDevice` flag, and duplex requires an enabled duplexer.
+- The TXT record no longer lists `image/urf` in `pdl` (contradicted `URF=none`).
+- Includes all 2.0.1–2.0.3 fixes: preserved job history (no endless iOS reprints), default `BUILD_FROM`, and a local domain socket for web-UI admin operations.
+
+## [2.1.3]
+
+### Added
+- Debug mode now performs active `avahi-browse` checks for `_ipp._tcp` and `_universal._sub._ipp._tcp` and logs whether each expected printer is actually discoverable via mDNS.
+
+## [2.1.2]
+
+### Added
+- Added a `debug_logging` option to enable extra add-on diagnostics for CUPS startup and mDNS publishing.
+
+### Changed
+- Managed `cupsd.conf` now tracks the debug setting and automatically updates `LogLevel` when `debug_logging` changes.
+
+## [2.1.1]
+
+### Fixed
+- Host Avahi publishing now waits for the host D-Bus socket before attempting registration.
+- mDNS registration is retried when publisher processes fail instead of caching a broken published state.
+- Restored missing IPP/AirPrint metadata, including `txtvers=1`, `URF=none`, and the `_universal._sub._ipp._tcp` subtype.
+
+## [2.1.0]
+
+> 2.1.0–2.1.3 published via host Avahi and did not work on Home Assistant OS; reverted in 2.1.4.
+
+### Changed
+- Replaced the in-container Avahi daemon with direct D-Bus registration via `avahi-publish-service` against the host mDNS stack. This eliminates the competing mDNS daemon warnings and makes printer advertisement more reliable on Home Assistant OS.
+- Added `host_dbus: true` to allow the add-on to reach the host D-Bus socket.
+- Removed `avahi` daemon package; `avahi-tools` is retained for `avahi-publish-service`.
+
 ## [2.0.3]
 
 ### Fixed

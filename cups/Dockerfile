@@ -35,6 +35,10 @@ RUN apk add --no-cache \
     --repository=https://dl-cdn.alpinelinux.org/alpine/edge/community \
     hplip
 
+# Drop Avahi's bundled example services (ssh/sftp-ssh); only printers
+# should be announced.
+RUN rm -f /etc/avahi/services/ssh.service /etc/avahi/services/sftp-ssh.service
+
 # Copy data
 COPY rootfs /
 

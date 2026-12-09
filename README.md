@@ -1,6 +1,6 @@
 # Home Assistant CUPS Print Server Add-on
 
-[![Version](https://img.shields.io/badge/version-2.0.3-blue.svg)](https://github.com/noudAndi/cups-addon)
+[![Version](https://img.shields.io/badge/version-2.1.4-blue.svg)](https://github.com/noudAndi/cups-addon)
 [![Supports aarch64 Architecture](https://img.shields.io/badge/aarch64-yes-green.svg)](https://github.com/noudAndi/cups-addon)
 [![Supports amd64 Architecture](https://img.shields.io/badge/amd64-yes-green.svg)](https://github.com/noudAndi/cups-addon)
 [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FnoudAndi%2Fcups-addon)
@@ -57,12 +57,14 @@ admin_username: printadmin
 admin_password: your_secure_password
 force_regenerate_config: false
 enable_avahi: true
+debug_logging: false
 ```
 
 - **admin_username**: Username for the CUPS admin interface (required)
 - **admin_password**: Password for the CUPS admin interface (required)
 - **force_regenerate_config**: One-shot option to replace persisted `cupsd.conf` with the latest managed default (a backup is created)
 - **enable_avahi**: Enable/disable Avahi mDNS publishing for configured printers
+- **debug_logging**: Extra add-on diagnostics and CUPS `LogLevel debug2` (for troubleshooting)
 
 Printing from LAN clients remains open, while CUPS administration requires the configured credentials.
 
