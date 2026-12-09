@@ -1,5 +1,5 @@
 ---
-version: 2.0.0
+version: 2.1.3
 slug: cups
 name: CUPS Print Server
 description: CUPS print server for network printing. Change the default admin password before first start.
@@ -9,6 +9,7 @@ arch:
   - amd64
 hassio_api: true
 host_network: true
+host_dbus: true
 map:
   - data:rw
   - share:rw
@@ -19,9 +20,11 @@ options:
   admin_password: "change_me_now"
   force_regenerate_config: false
   enable_avahi: true
+  debug_logging: false
 schema:
   admin_username: str
   admin_password: password
   force_regenerate_config: bool
   enable_avahi: bool
+  debug_logging: bool
 startup: services

@@ -21,7 +21,6 @@ RUN \
         cups \
         cups-filters \
         inotify-tools \
-        avahi \
         avahi-tools \
         ghostscript \
         libjpeg-turbo \

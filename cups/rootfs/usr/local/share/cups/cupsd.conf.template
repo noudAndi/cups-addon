@@ -74,6 +74,7 @@ Listen 0.0.0.0:631
 WebInterface Yes
 
 # Default settings
+LogLevel warn
 DefaultAuthType Basic
 JobSheets none,none
 PreserveJobHistory No

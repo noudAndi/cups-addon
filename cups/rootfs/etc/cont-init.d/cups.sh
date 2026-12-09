@@ -9,6 +9,7 @@ ADMIN_USER="$(bashio::config 'admin_username')"
 ADMIN_PASSWORD="$(bashio::config 'admin_password')"
 FORCE_REGENERATE_CONFIG="$(bashio::config 'force_regenerate_config')"
 ENABLE_AVAHI="$(bashio::config 'enable_avahi')"
+DEBUG_LOGGING="$(bashio::config 'debug_logging')"
 
 CUPSD_CONF="/data/cups/config/cupsd.conf"
 TEMPLATE_PATH="/usr/local/share/cups/cupsd.conf.template"
@@ -50,13 +51,23 @@ fi
 
 TEMPLATE_SHA256="$(sha256sum "${TEMPLATE_PATH}" | awk '{print $1}')"
 
-MANAGED_CONFIG_VERSION="3"
+MANAGED_CONFIG_VERSION="4"
+
+debug_log() {
+  if [[ "${DEBUG_LOGGING}" == "true" ]]; then
+    bashio::log.info "[debug] $*"
+  fi
+}
 
 write_managed_cupsd_conf() {
   {
     echo "# HA_ADDON_MANAGED_VERSION=${MANAGED_CONFIG_VERSION}"
     echo "# HA_ADDON_TEMPLATE_SHA256=${TEMPLATE_SHA256}"
+    echo "# HA_ADDON_DEBUG_LOGGING=${DEBUG_LOGGING}"
     cat "${TEMPLATE_PATH}"
+    if [[ "${DEBUG_LOGGING}" == "true" ]]; then
+      echo "LogLevel debug2"
+    fi
   } > "${CUPSD_CONF}"
 }
 
@@ -73,6 +84,7 @@ if [[ ! -f "${CUPSD_CONF}" ]]; then
 else
   CURRENT_MANAGED_VERSION="$(grep -E '^# HA_ADDON_MANAGED_VERSION=' "${CUPSD_CONF}" | head -n1 | cut -d'=' -f2 || true)"
   CURRENT_TEMPLATE_SHA256="$(grep -E '^# HA_ADDON_TEMPLATE_SHA256=' "${CUPSD_CONF}" | head -n1 | cut -d'=' -f2 || true)"
+  CURRENT_DEBUG_LOGGING="$(grep -E '^# HA_ADDON_DEBUG_LOGGING=' "${CUPSD_CONF}" | head -n1 | cut -d'=' -f2 || true)"
 
   if [[ "${FORCE_REGENERATE_CONFIG}" == "true" ]]; then
     bashio::log.warning "force_regenerate_config=true: replacing existing cupsd.conf and writing backup"
@@ -84,13 +96,19 @@ else
     elif [[ "${CURRENT_TEMPLATE_SHA256}" != "${TEMPLATE_SHA256}" ]]; then
       bashio::log.info "Updating managed cupsd.conf because template content changed"
       backup_and_regenerate_cupsd_conf
+    elif [[ "${CURRENT_DEBUG_LOGGING}" != "${DEBUG_LOGGING}" ]]; then
+      bashio::log.info "Updating managed cupsd.conf because debug_logging changed to ${DEBUG_LOGGING}"
+      backup_and_regenerate_cupsd_conf
     fi
   elif [[ -z "${CURRENT_MANAGED_VERSION}" ]]; then
     bashio::log.warning "Existing cupsd.conf is unmanaged; keeping it unchanged. Set force_regenerate_config=true to replace it with managed defaults"
   fi
 fi
 
+debug_log "admin_username=${ADMIN_USER} enable_avahi=${ENABLE_AVAHI} force_regenerate_config=${FORCE_REGENERATE_CONFIG} debug_logging=${DEBUG_LOGGING}"
+
 if ! id -u "${ADMIN_USER}" >/dev/null 2>&1; then
+  debug_log "Creating admin user ${ADMIN_USER}"
   adduser -D -H -s /sbin/nologin "${ADMIN_USER}"
 fi
 
@@ -102,14 +120,12 @@ rm -rf /etc/cups
 ln -s /data/cups/config /etc/cups
 
 chown -R root:lp /data/cups/config
+debug_log "Linked /etc/cups to ${CUPSD_CONF%/cupsd.conf}"
 
 if [[ "${ENABLE_AVAHI}" == "true" ]]; then
-  rm -f /etc/services.d/avahi/down /etc/services.d/cups-mdns/down
-  bashio::log.info "Avahi/mDNS publishing is enabled"
+  rm -f /etc/services.d/cups-mdns/down
+  bashio::log.info "mDNS publishing via host Avahi is enabled"
 else
-  mkdir -p /etc/avahi/services
-  : > /etc/services.d/avahi/down
   : > /etc/services.d/cups-mdns/down
-  find /etc/avahi/services -maxdepth 1 -type f -name 'cups-printer-*.service' -delete
-  bashio::log.info "Avahi/mDNS publishing is disabled"
+  bashio::log.info "mDNS publishing is disabled"
 fi

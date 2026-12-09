@@ -1,4 +1,11 @@
 #!/usr/bin/with-contenv bash
-set -e
+set -euo pipefail
+
+# shellcheck source=/dev/null
+source /usr/lib/bashio/bashio.sh
+
+if [[ "$(bashio::config 'debug_logging')" == "true" ]]; then
+	bashio::log.info "[debug] starting cupsd in foreground"
+fi
 
 exec /usr/sbin/cupsd -f
