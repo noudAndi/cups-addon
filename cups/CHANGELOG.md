@@ -6,6 +6,11 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.1.6]
+
+### Fixed
+- iOS/iPadOS showed the printer twice and dropped the selection: the AirPrint announcement now includes the printer's `UUID` (matching IPP `printer-uuid`), so iOS links the Bonjour entry to the IPP printer. `note` now carries the printer location (as cupsd does), and `adminurl`, `priority`, `kind` and `PaperMax` were added.
+
 ## [2.1.5]
 
 ### Fixed

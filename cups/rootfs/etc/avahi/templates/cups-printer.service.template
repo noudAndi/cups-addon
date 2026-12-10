@@ -16,5 +16,10 @@
     <txt-record>URF=__URF__</txt-record>
     <txt-record>Color=__COLOR__</txt-record>
     <txt-record>Duplex=__DUPLEX__</txt-record>
+    <txt-record>UUID=__UUID__</txt-record>
+    <txt-record>adminurl=__ADMINURL__</txt-record>
+    <txt-record>priority=0</txt-record>
+    <txt-record>kind=document</txt-record>
+    <txt-record>PaperMax=legal-A4</txt-record>
   </service>
 </service-group>

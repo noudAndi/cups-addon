@@ -18,6 +18,8 @@ debug_log() {
   fi
 }
 
+MDNS_HOST="$(hostname).local"
+
 mkdir -p "${SERVICES_DIR}"
 
 if [[ ! -f "${SERVICE_TEMPLATE}" ]]; then
@@ -47,6 +49,8 @@ render_service_file() {
   local urf="$7"
   local color="$8"
   local duplex="$9"
+  local uuid="${10}"
+  local adminurl="${11}"
   local file_name
   local escaped_name
   local escaped_rp
@@ -81,6 +85,9 @@ render_service_file() {
     -e "s|__URF__|$(sed_escape_replacement "${escaped_urf}")|g" \
     -e "s|__COLOR__|$(sed_escape_replacement "${escaped_color}")|g" \
     -e "s|__DUPLEX__|$(sed_escape_replacement "${escaped_duplex}")|g" \
+    -e "s|__UUID__|$(sed_escape_replacement "$(xml_escape "${uuid}")")|g" \
+    -e "s|__ADMINURL__|$(sed_escape_replacement "$(xml_escape "${adminurl}")")|g" \
+    -e '/<txt-record>UUID=<\/txt-record>/d' \
     "${SERVICE_TEMPLATE}" > "${file_name}"
 }
 
@@ -92,7 +99,7 @@ get_shared_printers() {
   awk '
     function flush() {
       if (in_printer && shared == "Yes") {
-        print name "|" info "|" model
+        print name "|" info "|" location "|" uuid "|" model
       }
     }
     /^<Printer / || /^<DefaultPrinter / {
@@ -102,6 +109,8 @@ get_shared_printers() {
       sub(/>$/, "", name)
       shared="No"
       info=""
+      location=""
+      uuid=""
       model=""
       next
     }
@@ -112,6 +121,16 @@ get_shared_printers() {
     in_printer && $1 == "Info" {
       sub(/^Info /, "")
       info=$0
+      next
+    }
+    in_printer && $1 == "Location" {
+      sub(/^Location /, "")
+      location=$0
+      next
+    }
+    in_printer && $1 == "UUID" {
+      uuid=$2
+      sub(/^urn:uuid:/, "", uuid)
       next
     }
     in_printer && $1 == "MakeModel" {
@@ -160,11 +179,11 @@ detect_color_duplex() {
 }
 
 build_state() {
-  while IFS='|' read -r queue info model; do
+  while IFS='|' read -r queue info location uuid model; do
     [[ -z "${queue}" ]] && continue
 
     detect_color_duplex "${queue}"
-    printf '%s|%s|%s|%s|%s\n' "${queue}" "${info}" "${model}" "${COLOR}" "${DUPLEX}"
+    printf '%s|%s|%s|%s|%s|%s|%s\n' "${queue}" "${info}" "${location}" "${uuid}" "${model}" "${COLOR}" "${DUPLEX}"
   done < <(get_shared_printers)
 }
 
@@ -191,6 +210,9 @@ sync_printers() {
   local pdl
   local urf
   local note
+  local location
+  local uuid
+  local adminurl
   local ty
 
   printer_state="$(build_state | sort || true)"
@@ -206,7 +228,7 @@ sync_printers() {
   remove_stale_services
 
   if [[ -n "${printer_state}" ]]; then
-    while IFS='|' read -r queue info model color duplex; do
+    while IFS='|' read -r queue info location uuid model color duplex; do
       [[ -z "${queue}" ]] && continue
 
       display_name="${queue} @ Home Assistant"
@@ -217,10 +239,13 @@ sync_printers() {
       urf="V1.4,CP1,PQ3-4-5,RS300,W8"
       [[ "${color}" == "T" ]] && urf+=",SRGB24"
       [[ "${duplex}" == "T" ]] && urf+=",DM1"
-      note="${info:-${queue}}"
+      # iOS matches the Bonjour entry to the IPP printer via UUID; note is
+      # the location, as announced by cupsd itself.
+      note="${location:-${info:-${queue}}}"
+      adminurl="http://${MDNS_HOST}:631/${rp}"
       ty="${model:-CUPS Printer}"
 
-      render_service_file "${queue}" "${display_name}" "${rp}" "${note}" "${ty}" "${pdl}" "${urf}" "${color}" "${duplex}"
+      render_service_file "${queue}" "${display_name}" "${rp}" "${note}" "${ty}" "${pdl}" "${urf}" "${color}" "${duplex}" "${uuid}" "${adminurl}"
     done <<< "${printer_state}"
   fi
 
