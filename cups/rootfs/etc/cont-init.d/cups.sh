@@ -122,13 +122,15 @@ ln -s /data/cups/config /etc/cups
 
 chown -R root:lp /data/cups/config
 
+# Leftovers of the static service files used up to 2.1.6.
+mkdir -p /etc/avahi/services
+find /etc/avahi/services -maxdepth 1 -type f -name 'cups-printer-*.service' -delete
+
 if [[ "${ENABLE_AVAHI}" == "true" ]]; then
-  rm -f /etc/services.d/avahi/down /etc/services.d/cups-mdns/down
+  rm -f /etc/services.d/dbus/down /etc/services.d/avahi/down
   bashio::log.info "Avahi/mDNS publishing is enabled"
 else
-  mkdir -p /etc/avahi/services
+  : > /etc/services.d/dbus/down
   : > /etc/services.d/avahi/down
-  : > /etc/services.d/cups-mdns/down
-  find /etc/avahi/services -maxdepth 1 -type f -name 'cups-printer-*.service' -delete
   bashio::log.info "Avahi/mDNS publishing is disabled"
 fi

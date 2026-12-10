@@ -3,4 +3,9 @@ set -e
 
 mkdir -p /run/avahi-daemon /etc/avahi/services
 
+# avahi-daemon needs the system bus (dbus service); wait for its socket.
+until [[ -S /run/dbus/system_bus_socket ]]; do
+  sleep 0.5
+done
+
 exec /usr/sbin/avahi-daemon --no-drop-root --no-chroot --no-rlimits -f /etc/avahi/avahi-daemon.conf

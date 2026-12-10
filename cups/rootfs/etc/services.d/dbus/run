@@ -1,0 +1,10 @@
+#!/usr/bin/with-contenv bash
+set -e
+
+# Private system bus inside the container: cupsd registers its printers with
+# the container's avahi-daemon over D-Bus (native CUPS DNS-SD/AirPrint).
+mkdir -p /run/dbus
+rm -f /run/dbus/dbus.pid /run/dbus/system_bus_socket
+dbus-uuidgen --ensure
+
+exec dbus-daemon --system --nofork --nopidfile

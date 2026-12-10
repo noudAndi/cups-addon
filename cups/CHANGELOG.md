@@ -6,6 +6,16 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.1.7]
+
+### Changed
+- AirPrint/Bonjour announcements now come from cupsd itself. The add-on runs a private D-Bus system bus so cupsd can register with its own avahi-daemon. This replaces the static Avahi service files (`cups-mdns` publisher) of 2.0.x–2.1.6.
+
+### Fixed
+- iOS showed an empty printer name and dropped the selection: `printer-dns-sd-name` is only set when cupsd registers the printer itself. Native registration also announces `_ipps`, the UUID and the real IPP capabilities.
+
+Note: the Bonjour name is now "<Description> @ <add-on hostname>". Set the printer description in CUPS to change it.
+
 ## [2.1.6]
 
 ### Fixed

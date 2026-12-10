@@ -108,8 +108,8 @@ PreserveJobHistory Yes
 PreserveJobFiles No
 MaxJobs 100
 
-# Printers are shared; DNS-SD announcements are handled by the add-on's
-# Avahi service files (cups-mdns), not by cupsd itself.
+# Printers are shared and announced by cupsd itself (DNS-SD/AirPrint via the
+# add-on's avahi-daemon over its private D-Bus).
 Browsing On
 BrowseLocalProtocols dnssd
 DefaultShared Yes
