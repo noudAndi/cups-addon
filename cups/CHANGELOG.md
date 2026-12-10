@@ -6,6 +6,11 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.1.5]
+
+### Fixed
+- AirPrint from iPhone/iPad: the announcement lists `image/urf` again and publishes real `URF` capabilities (`W8`, plus `SRGB24` for color and `DM1` for duplex printers) instead of `URF=none`. With 2.1.4, iOS did not submit jobs.
+
 ## [2.1.4]
 
 This release merges the 2.0.x hotfix line back into 2.1 and reverts the host-Avahi approach of 2.1.0–2.1.3.

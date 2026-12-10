@@ -211,9 +211,12 @@ sync_printers() {
 
       display_name="${queue} @ Home Assistant"
       rp="printers/${queue}"
-      # URF=none: CUPS does not accept Apple Raster here, so do not list image/urf.
-      pdl="application/pdf,image/jpeg,image/png,application/postscript,application/octet-stream"
-      urf="none"
+      # iOS/iPadOS only submits jobs when image/urf (Apple Raster) is listed and
+      # URF describes real capabilities; CUPS converts image/urf itself.
+      pdl="application/pdf,image/urf,image/jpeg,image/png,application/postscript,application/octet-stream"
+      urf="V1.4,CP1,PQ3-4-5,RS300,W8"
+      [[ "${color}" == "T" ]] && urf+=",SRGB24"
+      [[ "${duplex}" == "T" ]] && urf+=",DM1"
       note="${info:-${queue}}"
       ty="${model:-CUPS Printer}"
 
